@@ -5,7 +5,7 @@ Turn your notes into Anki flashcards, offline. One file, no account, no API key.
 ## Quick start
 
 ```bash
-git clone https://github.com/USER/cardgen
+git clone https://github.com/<you>/cardgen
 cd cardgen
 python3 cardgen.py examples/notes.md --dry-run
 ```

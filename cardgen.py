@@ -333,6 +333,20 @@ def ollama_available(host: str, timeout: float = 1.5) -> bool:
         return False
 
 
+THINK_RE = re.compile(r"<think\b.*?</think>", re.DOTALL | re.IGNORECASE)
+
+
+def strip_thinking(text: str) -> str:
+    """Remove a reasoning model's  block from its answer."""
+    if not text:
+        return ""
+    cleaned = THINK_RE.sub("", text)
+    lowered = cleaned.lower()
+    if "<think" in lowered:
+        cleaned = cleaned[: lowered.find("<think")]
+    return cleaned.strip()
+
+
 def ollama_generate(prompt: str, model: str = DEFAULT_MODEL,
                     host: str = DEFAULT_HOST, timeout: int = 180) -> Optional[str]:
     body = json.dumps({"model": model, "prompt": prompt, "stream": False}).encode()
@@ -343,7 +357,7 @@ def ollama_generate(prompt: str, model: str = DEFAULT_MODEL,
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read().decode())["response"]
+            return strip_thinking(json.loads(r.read().decode())["response"])
     except (urllib.error.URLError, OSError, KeyError, ValueError):
         return None
 
