@@ -145,12 +145,35 @@ An ETag is a short fingerprint of one version of a resource.
 Output, from `python3 cardgen.py examples/notes.md --no-llm`:
 
 ```
-Cache-Control	the header that tells a cache how long a response stays fresh.	HTTP_caching::Freshness
-An ETag	An ETag is a short fingerprint of one version of a resource.	HTTP_caching::Validation
-{{c1::Vary}} lists the request headers that change the response.	HTTP caching / Shared caches	HTTP_caching::Shared_caches cloze
+$ python3 cardgen.py examples/notes.md --no-llm
+wrote deck.tsv
+wrote deck-cloze.tsv
+5 cards
 ```
 
-The first two go to `deck.tsv`. The third goes to `deck-cloze.tsv`.
+`deck.tsv` has three basic cards:
+
+```
+#separator:tab
+#html:false
+#tags column:3
+Cache-Control	the header that tells a cache how long a response stays fresh.	HTTP_caching::Freshness
+A response	A response is fresh while its age is less than the lifetime in max-age.	HTTP_caching::Freshness
+An ETag	An ETag is a short fingerprint of one version of a resource.	HTTP_caching::Validation
+```
+
+`deck-cloze.tsv` has two cloze cards:
+
+```
+#separator:tab
+#html:false
+#tags column:3
+{{c1::Vary}} lists the request headers that change the response.	HTTP caching / Shared caches	HTTP_caching::Shared_caches cloze
+{{c1::stale-while-revalidate}} lets a cache serve an old copy while it fetches a new one.	HTTP caching / Shared caches	HTTP_caching::Shared_caches cloze
+```
+
+The three `#` lines are Anki import settings. Anki reads them and sets the
+separator and the tags column for you.
 
 ## The two engines
 
