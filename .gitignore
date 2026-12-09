@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+build/
+dist/
+deck.tsv
+deck.csv
+deck-cloze.tsv
+deck-cloze.csv
