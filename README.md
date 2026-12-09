@@ -2,11 +2,71 @@
 
 Turn your notes into Anki flashcards, offline. One file, no account, no API key.
 
-## Quick start
+You wrote the notes. You still have to make the cards. This tool reads your
+Markdown, text, CSV or PDF notes and writes a file that Anki imports in one
+step. The rules work with no model. A local model makes better cards when you
+have one.
+
+## Contents
+
+- [The problem](#the-problem)
+- [Requirements](#requirements)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Import into Anki](#import-into-anki)
+- [Examples](#examples)
+- [The two engines](#the-two-engines)
+- [Options](#options)
+- [How it works](#how-it-works)
+- [Limits](#limits)
+- [Troubleshooting](#troubleshooting)
+- [Tests](#tests)
+- [Project layout](#project-layout)
+- [Licence](#licence)
+- [Credits](#credits)
+
+## The problem
+
+Making cards by hand is slow, and it is the step people skip. A cloud tool can
+do it, but your notes are your work. They should not leave the machine.
+
+This tool reads the structure you already use: headings, bold terms, and
+"X is Y" sentences. It writes a tab-separated file. Anki imports that file
+directly.
+
+## Requirements
+
+- Python 3.9 or newer. No packages to install.
+- Optional: [Ollama](https://ollama.com) with a model, for better cards.
+- Optional: `pdftotext` from poppler, for PDF input.
+
+## Install
+
+**1. Clone and run:**
 
 ```bash
 git clone https://github.com/Quantico-code/cardgen
 cd cardgen
+python3 cardgen.py examples/notes.md --dry-run
+```
+
+**2. One file, no install:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Quantico-code/cardgen/main/cardgen.py -o cardgen.py
+python3 cardgen.py notes.md --dry-run
+```
+
+**3. Install as a command:**
+
+```bash
+pipx install git+https://github.com/Quantico-code/cardgen
+cardgen notes.md
+```
+
+## Quick start
+
+```bash
 python3 cardgen.py examples/notes.md --dry-run
 ```
 
@@ -18,15 +78,6 @@ python3 cardgen.py examples/notes.md
 
 That writes `deck.tsv` and, if there are cloze cards, `deck-cloze.tsv`.
 
-## What it does
-
-- Reads Markdown, plain text, CSV and PDF notes.
-- Extracts cards with plain rules, with no model and no network.
-- Uses a local Ollama model when one is running, for better cards.
-- Writes a file that Anki imports directly.
-- Keeps cloze cards in a second file, because Anki uses one note type per import.
-- Dedupes, caps the count, and has a dry run that writes nothing.
-
 ## Import into Anki
 
 1. Open Anki and choose **File > Import**.
@@ -37,7 +88,49 @@ That writes `deck.tsv` and, if there are cloze cards, `deck-cloze.tsv`.
 
 For `deck-cloze.tsv`, repeat the steps and set **Note type** to **Cloze**.
 
-## Example
+Anki needs two imports because one import uses one note type. The tool keeps
+the two kinds apart so you do not have to edit the file.
+
+## Examples
+
+**Rules only, no model:**
+
+```bash
+python3 cardgen.py notes.md --no-llm
+```
+
+**A local model, for cards the rules cannot see:**
+
+```bash
+ollama pull qwen3:4b
+python3 cardgen.py notes.md
+```
+
+**Several files into one deck:**
+
+```bash
+python3 cardgen.py chapter-1.md chapter-2.md chapter-3.md --out course.tsv
+```
+
+**A PDF, with `pdftotext` installed:**
+
+```bash
+python3 cardgen.py paper.pdf --pdf
+```
+
+**Cap the count and drop repeats:**
+
+```bash
+python3 cardgen.py notes.md --max 50 --dedupe
+```
+
+**Markdown output, for reading:**
+
+```bash
+python3 cardgen.py notes.md --format md --out cards.md
+```
+
+### Example
 
 Input, from `examples/notes.md`:
 
@@ -79,45 +172,37 @@ array of `{front, back, tags}`. The reply is parsed defensively: code fences
 and prose around the array are ignored, and malformed items are dropped. If the
 call fails, the tool falls back to the rules and says so.
 
-```bash
-ollama pull qwen3:4b
-python3 cardgen.py notes.md
-```
-
 Use `--no-llm` to skip the model, `--model` to pick another one, and `--host`
 for a remote Ollama.
 
 ## Options
 
-```
---out PATH        output file (default: deck.tsv)
---format tsv|csv|md
---max N           maximum cards (default: 100)
---model NAME      Ollama model (default: qwen3:4b)
---host URL        Ollama base URL
---no-llm          rules only
---pdf             treat every input as a PDF
---dedupe          drop cards with the same front
---dry-run         print the cards, write nothing
-```
+| Flag | Default | Meaning |
+|---|---|---|
+| `inputs` | required | `.md`, `.txt`, `.csv` or `.pdf` files |
+| `--out PATH` | `deck.tsv` | output file |
+| `--format tsv\|csv\|md` | `tsv` | output shape |
+| `--max N` | `100` | maximum cards |
+| `--model NAME` | `qwen3:4b` | Ollama model |
+| `--host URL` | `http://127.0.0.1:11434` | Ollama base URL |
+| `--no-llm` | off | rules only |
+| `--pdf` | off | treat every input as a PDF |
+| `--dedupe` | off | drop cards with the same front |
+| `--dry-run` | off | print the cards, write nothing |
 
-## PDF input
+## How it works
 
-PDF reading uses `pdftotext` from poppler. Install it first:
-
-```bash
-brew install poppler        # macOS
-sudo apt install poppler-utils   # Debian and Ubuntu
-```
-
-Without it, `.pdf` input exits with code 2 and a clear message. Everything else
-still works.
-
-## Built on
-
-- Python standard library only. No runtime dependencies.
-- [Ollama](https://github.com/ollama/ollama) (MIT), optional, for the model engine.
-- [poppler](https://poppler.freedesktop.org/) `pdftotext` (GPL-2.0), optional, for PDF input.
+1. Each input is read as text. A PDF goes through `pdftotext -layout`.
+2. The text is split into blocks by heading. Each block keeps its heading path
+   as a tag.
+3. The rule engine matches the four patterns above and builds cards.
+4. If a model is available and `--no-llm` is not set, each chunk goes to
+   `/api/generate` with `format: json`. The answer is parsed, and bad items are
+   dropped.
+5. Cards are deduplicated by front, capped at `--max`, and split into basic and
+   cloze lists.
+6. The writer escapes tabs and newlines, because the import format is one line
+   per card.
 
 ## Limits
 
@@ -127,6 +212,25 @@ still works.
   "X is Y" sentences give few cards. Use the model for those.
 - Tabs and newlines inside a field become spaces, because the import format is
   one line per card.
+- A model can write a card that is wrong. Read the deck before you study it.
+
+## Troubleshooting
+
+**`pdftotext not found`** — install poppler: `brew install poppler` on macOS,
+`sudo apt install poppler-utils` on Debian and Ubuntu. Without it, `.pdf` input
+exits with code 2 and a clear message. Everything else still works.
+
+**No cards from my notes.** The rules need structure. Add headings, bold terms,
+or sentences of the form "X is Y". Or run with a model.
+
+**Ollama is not running.** The tool prints a note and uses the rules. That is
+normal. Start Ollama if you want the model cards.
+
+**The model is slow.** A 4B model on a laptop takes a few seconds per chunk.
+Use `--no-llm` for a fast pass, or a smaller model with `--model`.
+
+**Anki shows one column.** The field separator was not set to Tab. Import
+again and set it.
 
 ## Tests
 
@@ -136,8 +240,28 @@ python3 -m unittest discover -s tests -v
 
 25 tests. No network needed.
 
+## Project layout
+
+```
+cardgen/
+  cardgen.py              the whole tool
+  examples/notes.md       sample notes
+  tests/test_cardgen.py
+  README.md
+  LICENSE
+  pyproject.toml
+```
+
 ## Licence
 
-The No-Selling Licence v1.0. Copyright (c) 2026 Quanti. Free to use, not
-free to sell. See `LICENSE`.
+The No-Selling Licence v1.0. Copyright (c) 2026 Quanti. Founded by Lucas Owen.
+Free to use, not free to sell. See `LICENSE`.
 Commercial use needs a written licence and the credit terms in section 4.
+
+## Credits
+
+- Python standard library only. No runtime dependencies.
+- [Ollama](https://github.com/ollama/ollama) (MIT), optional, for the model engine.
+- [poppler](https://poppler.freedesktop.org/) `pdftotext` (GPL-2.0), optional, for PDF input.
+
+This tool is not affiliated with Anki, Ollama or poppler.
