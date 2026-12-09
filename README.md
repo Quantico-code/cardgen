@@ -138,4 +138,5 @@ python3 -m unittest discover -s tests -v
 
 ## Licence
 
-MIT. Copyright (c) 2026 Lucas Owen.
+The No-Selling Licence v1.0. Copyright (c) 2026 Quanti. Free to use, not
+free to sell. See `LICENSE`.

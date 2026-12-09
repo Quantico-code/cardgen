@@ -7,7 +7,7 @@ name = "cardgen"
 version = "0.1.0"
 description = "Turn notes into Anki flashcards, offline."
 requires-python = ">=3.9"
-license = {text = "MIT"}
+license = {text = "The No-Selling Licence v1.0"}
 
 [project.scripts]
 cardgen = "cardgen:main"
